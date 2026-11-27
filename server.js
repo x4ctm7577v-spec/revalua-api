@@ -70,22 +70,24 @@ function buildSearchLinks(itemName) {
 // ---------- 1) Tasar un artículo (vender) ----------
 app.post('/api/analyze-item', async (req, res) => {
   try {
-    const { imageBase64 } = req.body;
+    const { imageBase64, lang } = req.body;
     if (!imageBase64) return res.status(400).json({ error: 'Falta imageBase64 en el cuerpo de la petición.' });
+    const EN = lang === 'en';
 
     const systemPrompt = [
       'Eres un tasador experto en artículos de segunda mano (electrónica, ropa, relojes, cámaras, muebles, etc.).',
       'Identifica el artículo en la imagen y evalúa su estado visual.',
       'No tienes acceso a búsqueda web en vivo: da tu mejor estimación razonada usando tu conocimiento general de precios típicos de reventa.',
       'Responde ÚNICAMENTE con un objeto JSON válido, sin texto adicional, sin markdown ni backticks, con exactamente estas claves:',
-      'item_name (string), category (string), condition (string, ej. "Como nuevo", "Buen estado", "Uso visible"),',
+      EN ? 'item_name (string), category (string), condition (string, e.g. "Like new", "Good condition", "Visible wear"),' : 'item_name (string), category (string), condition (string, ej. "Como nuevo", "Buen estado", "Uso visible"),',
       'estimated_value_low (number), estimated_value_high (number), suggested_price (number), currency (string, código de 3 letras, ej. USD),',
       'title (string, título de anuncio atractivo, máximo 70 caracteres), description (string, 3 a 4 frases persuasivas para el anuncio),',
-      'market_notes (string, una frase breve aclarando que es una estimación general). Da todos los valores en dólares estadounidenses (USD). Todo el texto en español.',
+      'market_notes (string, una frase breve aclarando que es una estimación general). Da todos los valores en dólares estadounidenses (USD).',
+      EN ? 'IMPORTANT: write ALL text values (item_name, category, condition, title, description, market_notes) in natural American English.' : 'Todo el texto en español.',
     ].join(' ');
 
     const userContent = [
-      { type: 'text', text: 'Evalúa este artículo y genera el anuncio de venta.' },
+      { type: 'text', text: EN ? 'Evaluate this item and write the sales listing in English.' : 'Evalúa este artículo y genera el anuncio de venta.' },
       { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${imageBase64}` } },
     ];
 
